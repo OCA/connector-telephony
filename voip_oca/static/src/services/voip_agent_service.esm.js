@@ -246,7 +246,8 @@ export class VoipAgent {
         if (!number && partner) {
             phone_number = partner.phone;
         }
-        this.playTone("dialtone");
+        // The caller hears the ringback while the other side is ringing
+        this.playTone("ringbacktone");
         await this.createCall({
             partner_id: partner && partner.id,
             phone_number: phone_number,
