@@ -10,7 +10,7 @@
     "license": "AGPL-3",
     "category": "Productivity/VOIP",
     "excludes": ["voip"],
-    "depends": ["mail"],
+    "depends": ["mail", "phone_validation"],
     "maintainers": ["etobella"],
     "data": [
         "security/ir.model.access.csv",
