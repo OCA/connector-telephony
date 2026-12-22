@@ -24,8 +24,9 @@ export class Partner extends Component {
         return "res.partner";
     }
     get resId() {
+        // The record the activity belongs to, not the activity itself
         if (this.props.activity && this.props.activity.id) {
-            return this.props.activity.id;
+            return this.props.activity.res_id;
         }
         return this.props.partner.id;
     }
@@ -52,7 +53,9 @@ export class Partner extends Component {
             context: {
                 default_model: this.model,
                 default_res_ids: this.resId ? [this.resId] : false,
-                default_partner_ids: this.resId ? [this.resId] : false,
+                default_partner_ids: this.props.partner.id
+                    ? [this.props.partner.id]
+                    : false,
                 default_composition_mode: "comment",
                 default_use_template: true,
                 default_subject: "Comment",
