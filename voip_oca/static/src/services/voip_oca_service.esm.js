@@ -94,7 +94,7 @@ export class VoipOCA {
         return Object.values(this.store["mail.activity"].records).filter(
             (activity) =>
                 (!this.searchValue ||
-                    [activity.summary, activity.resName, activity.main_partner].some(
+                    [activity.summary, activity.res_name, activity.main_partner].some(
                         (x) => matchString(x, this.searchValue)
                     )) &&
                 new Date(activity.date_deadline) <= new Date() &&

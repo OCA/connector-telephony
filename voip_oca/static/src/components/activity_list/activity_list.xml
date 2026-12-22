@@ -8,10 +8,14 @@
                 class="o_voip_activity_item d-flex flex-column p-3 cursor-pointer"
                 t-on-click="() => this.onClick(activity)"
             >
-                <span class="fw-bold" t-esc="activity.main_partner" />
-                <t t-if="activity.main_partner != activity.res_name">
-                    <span class="fst-normal" t-esc="activity.res_name" />
+                <t t-if="activity.main_partner">
+                    <span class="fw-bold" t-esc="activity.main_partner" />
+                    <t t-if="activity.main_partner != activity.res_name">
+                        <span class="fst-normal" t-esc="activity.res_name" />
+                    </t>
                 </t>
+                <!-- The document has no contact: its own name is the title -->
+                <span t-else="" class="fw-bold" t-esc="activity.res_name" />
                 <t t-if="activity.summary">
                     <span class="fst-italic" t-esc="activity.summary" />
                 </t>

@@ -246,6 +246,10 @@ export class VoipAgent {
         if (!number && partner) {
             phone_number = partner.phone;
         }
+        if (!phone_number && this.voip.activity) {
+            // Activity of a document without contact phone
+            phone_number = this.voip.activity.main_phone;
+        }
         this.playTone("dialtone");
         await this.createCall({
             partner_id: partner && partner.id,
