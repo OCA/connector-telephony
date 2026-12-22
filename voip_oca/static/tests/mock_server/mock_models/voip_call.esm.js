@@ -52,6 +52,10 @@ export class VoipOcaCall extends models.ServerModel {
         }
         return result;
     }
+    create_call(values) {
+        const [id] = this.create([{user_id: this.env.user.id, ...values}]);
+        return this.browse(id).format_call();
+    }
     format_call() {
         return {
             id: this[0].id,
