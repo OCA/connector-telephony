@@ -82,18 +82,36 @@ class VoipOcaCall(models.Model):
         ]
 
     @api.model
+    def _get_partner_from_number(self, number):
+        """Find the contact of a phone number, whatever the format it is in.
+
+        The PBX sends the number as the carrier delivers it (usually E.164,
+        ``+18095550100``) while contacts are typed by hand (``809-555-0100``,
+        ``+1 (809) 555-0100``...), so both sides are compared without the
+        formatting characters and through the sanitized number of the contact.
+        """
+        Partner = self.env["res.partner"]
+        if not number:
+            return Partner
+        if len(number) < Partner._phone_search_min_length:
+            # Too short for the phone search, e.g. an internal extension
+            return Partner.search([("phone", "=", number)], limit=1)
+        numbers = {number}
+        # A national number also has to match contacts stored with the country
+        # prefix: the country of the company tells which prefix that is.
+        formatted = Partner._phone_format_number(
+            number, country=self.env.company.country_id
+        )
+        if formatted:
+            numbers.add(formatted)
+        return Partner.search([("phone_mobile_search", "in", list(numbers))], limit=1)
+
+    @api.model
     def create_call(self, values):
         if not values.get("partner_id"):
-            values["partner_id"] = (
-                self.env["res.partner"]
-                .search(
-                    [
-                        ("phone", "=", values.get("phone_number")),
-                    ],
-                    limit=1,
-                )
-                .id
-            )
+            values["partner_id"] = self._get_partner_from_number(
+                values.get("phone_number")
+            ).id
         return self.create(values).format_call()
 
     def terminate_call(self):

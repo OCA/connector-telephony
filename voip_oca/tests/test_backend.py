@@ -1,7 +1,14 @@
 # Copyright 2025 Dixmit
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
+from unittest import skipIf
+
 from odoo.tests.common import TransactionCase
+
+try:
+    import phonenumbers
+except ImportError:  # pragma: no cover
+    phonenumbers = None
 
 
 class TestVoipOca(TransactionCase):
@@ -155,3 +162,52 @@ class TestVoipOca(TransactionCase):
         self.assertEqual(call.state, "rejected")
         self.assertTrue(call.end_date)
         self.assertFalse(call.start_date)
+
+    def _create_incoming_call(self, number):
+        # The phone search of Odoo reads the database directly
+        self.env.flush_all()
+        return self.env["voip.call"].create_call(
+            {
+                "phone_number": number,
+                "type_call": "incoming",
+                "pbx_id": self.pbx.id,
+            }
+        )
+
+    def test_call_partner_international_format(self):
+        """The PBX sends E.164, the contact is typed with spaces and dashes."""
+        partner = self.env["res.partner"].create(
+            {"name": "International format", "phone": "+32 485-11.22.33"}
+        )
+        call = self._create_incoming_call("+32485112233")
+        self.assertEqual(call["partner"]["id"], partner.id)
+
+    @skipIf(phonenumbers is None, "phonenumbers is not installed")
+    def test_call_partner_national_format(self):
+        """The PBX sends E.164, the contact is typed without country prefix."""
+        partner = self.env["res.partner"].create(
+            {
+                "name": "National format",
+                "phone": "0485 11 22 44",
+                "country_id": self.env.ref("base.be").id,
+            }
+        )
+        call = self._create_incoming_call("+32485112244")
+        self.assertEqual(call["partner"]["id"], partner.id)
+
+    @skipIf(phonenumbers is None, "phonenumbers is not installed")
+    def test_call_partner_national_number(self):
+        """The PBX sends a national number, the contact has the prefix."""
+        self.env.company.country_id = self.env.ref("base.be")
+        partner = self.env["res.partner"].create(
+            {"name": "National number", "phone": "+32 485 11 22 55"}
+        )
+        call = self._create_incoming_call("0485112255")
+        self.assertEqual(call["partner"]["id"], partner.id)
+
+    def test_call_partner_not_found(self):
+        """Unknown, short and non numeric callers create a call without contact."""
+        for number in ("+32485119999", "10", "anonymous"):
+            call = self._create_incoming_call(number)
+            self.assertFalse(call["partner"], number)
+        self.assertFalse(self.env["voip.call"]._get_partner_from_number(False))
