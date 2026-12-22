@@ -24,11 +24,15 @@ export class MailActivity extends mailModels.MailActivity {
                     main_partner_id: activity.main_partner_id,
                 });
             }
-            if (activity.main_partner) {
+            if (activity.res_name) {
                 store._add_record_fields(this.browse(activity.id), {
-                    main_partner: activity.main_partner,
+                    res_name: activity.res_name,
                 });
             }
+            // Like the server, an activity without contact sends false
+            store._add_record_fields(this.browse(activity.id), {
+                main_partner: activity.main_partner || false,
+            });
         }
     }
 }

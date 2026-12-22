@@ -50,3 +50,37 @@ test("Check Activity Tab", async () => {
     expect(".o_voip_softphone .o_voip_partner_actions").toHaveCount(1);
     expect(".o_voip_softphone .o_voip_partner_activity").toHaveCount(1);
 });
+
+test("Activity of a document without contact", async () => {
+    const pyEnv = await startServer();
+    const documentId = pyEnv["res.partner"].create({
+        name: "Document without contact",
+        display_name: "Document without contact",
+    });
+    const activityTypeId = pyEnv["mail.activity.type"].create({
+        name: "Call",
+        category: "phonecall",
+    });
+    pyEnv["mail.activity"].create({
+        res_id: documentId,
+        res_model: "res.partner",
+        res_name: "Document without contact",
+        user_id: pyEnv.user.id,
+        activity_category: "phonecall",
+        activity_type_id: activityTypeId.id,
+    });
+    patchWithCleanup(session, {
+        ...session,
+        voip: {pbx_id: 1},
+    });
+    await start();
+    click(".o_menu_systray .o_nav_entry[title='Softphone']");
+    await animationFrame();
+    click(".o_voip_softphone li a[name='activity_list']");
+    await animationFrame();
+    expect(".o_voip_softphone .o_voip_activity_item").toHaveCount(1);
+    // Only the name of the document, not "false" as the contact
+    expect(".o_voip_softphone .o_voip_activity_item").toHaveText(
+        "Document without contact"
+    );
+});
