@@ -109,6 +109,14 @@ class TestVoipOca(TransactionCase):
         self.assertNotIn(self.activity_01.id, [result["id"] for result in results])
         self.assertIn(self.activity_02.id, [result["id"] for result in results])
 
+    def test_activity_document_name(self):
+        """The softphone shows the document of an activity: it has to be sent."""
+        results = self.env["mail.activity"].get_call_activities("", 0, 1000)[
+            "mail.activity"
+        ]
+        names = {result["id"]: result["res_name"] for result in results}
+        self.assertEqual(names[self.activity_01.id], self.partner_01.display_name)
+
     def test_call_search(self):
         results = self.env["voip.call"].get_recent_calls("Call 01", 0, 1000)
         self.assertIn(self.call_01.id, [result["id"] for result in results])

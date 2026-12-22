@@ -55,4 +55,5 @@ class VoipOcaActivity(models.Model):
         return super()._to_store_defaults(target) + [
             Store.One("main_partner_id", []),
             "main_partner",
+            "res_name",
         ]
