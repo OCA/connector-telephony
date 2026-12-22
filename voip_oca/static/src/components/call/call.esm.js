@@ -118,3 +118,4 @@ export class Call extends Component {
 }
 Call.template = "voip_oca.Call";
 Call.components = {Numpad};
+Call.props = {};

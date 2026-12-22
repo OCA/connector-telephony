@@ -61,11 +61,14 @@ export class VoipOCASoftphone extends Component {
         if (this.voip.numpadTab && this.voip.numpad.value) {
             return this.agent.call({number: this.voip.numpad.value});
         }
-        if (this.voip.call) {
-            return this.agent.call({number: this.voip.call.phoneNumber});
+        if (this.voip.call && this.voip.call.phoneNumber) {
+            return this.agent.call({
+                number: this.voip.call.phoneNumber,
+                partner: this.voip.partner || undefined,
+            });
         }
         if (this.voip.partner) {
-            return this.agent.call({partner: this.voip.number});
+            return this.agent.call({partner: this.voip.partner});
         }
         const element = registry.category("voip_elements").get(this.voip.selectedTab);
         return element.call(this.voip);
