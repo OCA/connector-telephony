@@ -5,14 +5,16 @@
 import {mailModels} from "@mail/../tests/mail_test_helpers";
 
 export class ResPartner extends mailModels.ResPartner {
-    format_partner() {
+    format_partner(ids) {
+        // Called over RPC the ids come as argument, otherwise on a recordset
+        const [partner] = ids ? this.browse(ids) : this;
         return {
-            id: this[0].id,
+            id: partner.id,
             type: "partner",
-            display_name: this[0].display_name,
-            email: this[0].email,
-            phone: this[0].phone,
-            name: this[0].name,
+            display_name: partner.display_name,
+            email: partner.email,
+            phone: partner.phone,
+            name: partner.name,
         };
     }
     voip_get_contacts() {
