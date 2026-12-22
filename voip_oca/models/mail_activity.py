@@ -13,17 +13,17 @@ class VoipOcaActivity(models.Model):
         "res.partner", string="Main Contact", compute="_compute_main_partner_id"
     )
     main_partner = fields.Char(compute="_compute_main_partner_id")
+    main_phone = fields.Char(compute="_compute_main_partner_id")
 
     @api.depends("res_id")
     def _compute_main_partner_id(self):
         for activity in self:
-            partner = (
-                self.env[activity.res_model]
-                .browse(activity.res_id)
-                .activity_main_partner_id
-            )
+            record = self.env[activity.res_model].browse(activity.res_id)
+            partner = record.activity_main_partner_id
             activity.main_partner_id = partner
             activity.main_partner = partner.name
+            # The contact comes first; the phone of the document fills the gap
+            activity.main_phone = partner.phone or record.get_activity_main_phone()
 
     @api.model
     def get_call_activities(self, _search, offset, limit):
@@ -55,5 +55,6 @@ class VoipOcaActivity(models.Model):
         return super()._to_store_defaults(target) + [
             Store.One("main_partner_id", []),
             "main_partner",
+            "main_phone",
             "res_name",
         ]

@@ -11,6 +11,7 @@ export class MailActivity extends mailModels.MailActivity {
         string: "Main Partner",
     });
     main_partner = fields.Char();
+    main_phone = fields.Char();
     async get_call_activities() {
         const items = this.search([["activity_category", "=", "phonecall"]]);
         return this.activity_format(items);
@@ -27,6 +28,11 @@ export class MailActivity extends mailModels.MailActivity {
             if (activity.res_name) {
                 store._add_record_fields(this.browse(activity.id), {
                     res_name: activity.res_name,
+                });
+            }
+            if (activity.main_phone) {
+                store._add_record_fields(this.browse(activity.id), {
+                    main_phone: activity.main_phone,
                 });
             }
             // Like the server, an activity without contact sends false

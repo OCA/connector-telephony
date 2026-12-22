@@ -21,3 +21,9 @@ class ResConfigSettings(models.AbstractModel):
         if "partner_id" in self._fields:
             return self.partner_id
         return self.env["res.partner"]
+
+    def get_activity_main_phone(self):
+        """Phone of the document itself, to call when its contact has none."""
+        if "phone" in self._fields:
+            return self.phone
+        return False

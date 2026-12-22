@@ -18,6 +18,9 @@
                 />
                 <span class="mt-2 fw-bolder" t-esc="props.partner.name" />
             </t>
+            <t t-elif="props.activity.res_name">
+                <span class="fw-bolder" t-esc="props.activity.res_name" />
+            </t>
             <t t-else="">
                 <span class="fw-bolder">No contact info</span>
             </t>

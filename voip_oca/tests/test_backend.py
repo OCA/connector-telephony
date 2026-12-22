@@ -1,6 +1,8 @@
 # Copyright 2025 Dixmit
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
+from unittest.mock import patch
+
 from odoo.tests.common import TransactionCase
 
 
@@ -116,6 +118,36 @@ class TestVoipOca(TransactionCase):
         ]
         names = {result["id"]: result["res_name"] for result in results}
         self.assertEqual(names[self.activity_01.id], self.partner_01.display_name)
+
+    def test_activity_phone(self):
+        """The contact comes first; the phone of the document fills the gap."""
+        Partner = self.env.registry["res.partner"]
+        self.assertEqual(self.activity_01.main_phone, self.partner_01.phone)
+        results = self.env["mail.activity"].get_call_activities("", 0, 1000)[
+            "mail.activity"
+        ]
+        phones = {result["id"]: result["main_phone"] for result in results}
+        self.assertEqual(phones[self.activity_01.id], self.partner_01.phone)
+        with patch.object(
+            Partner, "get_activity_main_phone", lambda self: "8095550143"
+        ):
+            # The contact has a phone: the one of the document is not used
+            self.env.invalidate_all()
+            self.assertEqual(self.activity_01.main_phone, self.partner_01.phone)
+            # The contact has no phone
+            self.partner_01.phone = False
+            self.env.invalidate_all()
+            self.assertEqual(self.activity_01.main_phone, "8095550143")
+        # A document without contact, e.g. a lead without customer
+        no_contact = self.env["res.partner"]
+        with patch.object(
+            Partner, "get_activity_main_partner_id", lambda self: no_contact
+        ):
+            self.env.invalidate_all()
+            self.assertFalse(self.activity_02.main_partner_id)
+            self.assertEqual(self.activity_02.main_phone, self.partner_02.phone)
+        # A document without a phone field has nothing to call
+        self.assertFalse(self.env["mail.activity.mixin"].get_activity_main_phone())
 
     def test_call_search(self):
         results = self.env["voip.call"].get_recent_calls("Call 01", 0, 1000)

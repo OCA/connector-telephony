@@ -15,7 +15,12 @@ export class Partner extends Component {
         this.store = useService("mail.store");
     }
     get phoneNumber() {
-        return this.props.call.phoneNumber || this.props.partner.phone;
+        return (
+            this.props.call.phoneNumber ||
+            this.props.partner.phone ||
+            // Activity of a document without contact phone: the phone of the document
+            this.props.activity.main_phone
+        );
     }
     get model() {
         if (this.props.activity && this.props.activity.res_model) {
