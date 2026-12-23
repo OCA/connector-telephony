@@ -10,6 +10,10 @@ import {loadBundle} from "@web/core/assets";
 import {reactive} from "@odoo/owl";
 import {registry} from "@web/core/registry";
 
+// A pending REGISTER is given up by SIP.js after 32 seconds (timer F)
+const PENDING_REGISTER_RETRY_DELAY = 4000;
+const MAX_PENDING_REGISTER_RETRIES = 10;
+
 export class VoipAgent {
     constructor(env, services) {
         this.toneAudio = new window.Audio();
@@ -110,7 +114,7 @@ export class VoipAgent {
             return;
         }
     }
-    async reconnectAgent(attempt = 0) {
+    async reconnectAgent(attempt = 0, pendingRetries = 0) {
         // TODO: Show the failure in the widget somehow....
         if (attempt >= 5) {
             this.notification.add(
@@ -125,10 +129,24 @@ export class VoipAgent {
         this.reconnectingAgent = true;
         try {
             await this.agent.reconnect();
-            this.registerer.register();
+            await this.registerer.register();
 
             this.voip.status = "connected";
-        } catch {
+        } catch (error) {
+            if (
+                error instanceof SIP.RequestPendingError &&
+                pendingRetries < MAX_PENDING_REGISTER_RETRIES
+            ) {
+                // A REGISTER sent before the connection was lost is still waiting
+                // for its response, and SIP.js refuses a new one until that
+                // request is answered or times out (32 seconds). The connection
+                // is back: register a moment later, this is not a failed attempt.
+                setTimeout(
+                    () => this.reconnectAgent(attempt, pendingRetries + 1),
+                    PENDING_REGISTER_RETRY_DELAY
+                );
+                return;
+            }
             // Reconnect immediately if the connection fails, then 5 seconds, then 25, 125, 625
             setTimeout(() => this.reconnectAgent(attempt + 1), 5 ** attempt * 1000);
         } finally {
