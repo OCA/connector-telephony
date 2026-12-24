@@ -10,6 +10,9 @@ import {loadBundle} from "@web/core/assets";
 import {reactive} from "@odoo/owl";
 import {registry} from "@web/core/registry";
 
+// What the browser takes as the user interacting with the page
+const USER_GESTURES = ["click", "keydown"];
+
 export class VoipAgent {
     constructor(env, services) {
         this.toneAudio = new window.Audio();
@@ -22,6 +25,10 @@ export class VoipAgent {
         this.isMuted = false;
         this.isHolded = false;
         this.store = services["mail.store"];
+        this._onFirstUserGesture = this._onFirstUserGesture.bind(this);
+        for (const gesture of USER_GESTURES) {
+            document.addEventListener(gesture, this._onFirstUserGesture, true);
+        }
         this.connectAgent();
         return reactive(this);
     }
@@ -135,13 +142,78 @@ export class VoipAgent {
             this.reconnectingAgent = false;
         }
     }
+    /*
+        A browser only lets a page play sound that starts with an interaction of
+        the user, and an incoming call is not one. A sound started by the user
+        frees its player for later: start the tone, muted, at the first
+        interaction with the page, so the calls that come afterwards can ring.
+    */
+    async _onFirstUserGesture() {
+        for (const gesture of USER_GESTURES) {
+            document.removeEventListener(gesture, this._onFirstUserGesture, true);
+        }
+        const tone = this.voip.tones && this.voip.tones.calltone;
+        if (!tone || this._blockedToneRetry || !this.toneAudio.paused) {
+            // No tone to play, or this interaction is already playing one
+            return;
+        }
+        this._preparingTone = true;
+        this.toneAudio.muted = true;
+        this.toneAudio.src = tone;
+        try {
+            await this.toneAudio.play();
+        } catch {
+            // Not allowed even so: the tone will ask again when a call needs it
+        }
+        if (this._preparingTone) {
+            // No call started ringing in the meantime
+            this._preparingTone = false;
+            this.toneAudio.pause();
+            this.toneAudio.muted = false;
+        }
+    }
     playTone(tone) {
+        this._preparingTone = false;
+        this.toneAudio.muted = false;
         this.toneAudio.currentTime = 0;
         this.toneAudio.loop = true;
         this.toneAudio.src = this.voip.tones[tone];
-        this.toneAudio.play();
+        this._startTone();
+    }
+    async _startTone() {
+        this._forgetBlockedTone();
+        try {
+            await this.toneAudio.play();
+        } catch (error) {
+            if (error.name === "NotAllowedError") {
+                this._onToneBlocked();
+            } else if (error.name !== "AbortError") {
+                // AbortError: the tone was stopped before it started
+                console.warn(error);
+            }
+        }
+    }
+    /*
+        A browser only lets a page play sound once the user has interacted with
+        it: play the tone at the first interaction, if it is still wanted then.
+    */
+    _onToneBlocked() {
+        this._blockedToneRetry = () => this._startTone();
+        for (const gesture of USER_GESTURES) {
+            document.addEventListener(gesture, this._blockedToneRetry, true);
+        }
+    }
+    _forgetBlockedTone() {
+        if (!this._blockedToneRetry) {
+            return;
+        }
+        for (const gesture of USER_GESTURES) {
+            document.removeEventListener(gesture, this._blockedToneRetry, true);
+        }
+        this._blockedToneRetry = null;
     }
     stopTone() {
+        this._forgetBlockedTone();
         this.toneAudio.pause();
     }
     /* On call actions */
